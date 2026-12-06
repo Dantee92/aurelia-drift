@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AURELIA DRIFT — Chart the Veil</title>
+<style>
+  :root {
+    --panel: rgba(8, 14, 30, 0.82);
+    --panel-line: rgba(120, 180, 255, 0.28);
+    --ink: #d7e6ff;
+    --dim: #8fa8cc;
+    --amber: #ffc46b;
+    --teal: #6be8d8;
+    --red: #ff7a6b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #04060d;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--ink); }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud { position: fixed; z-index: 5; pointer-events: none; }
+  #topbar { top: 0; left: 0; right: 0; display: flex; gap: 10px; align-items: center;
+    padding: 10px 14px; background: linear-gradient(180deg, rgba(4,8,18,.92), rgba(4,8,18,0)); }
+  .brand { font-weight: 700; letter-spacing: .18em; font-size: 15px; color: #fff; }
+  .brand small { display: block; letter-spacing: .28em; font-size: 9px; color: var(--teal); font-weight: 600; }
+  .stat { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 8px;
+    padding: 6px 12px; min-width: 108px; }
+  .stat .k { font-size: 9px; letter-spacing: .22em; color: var(--dim); }
+  .stat .v { font-size: 17px; font-weight: 700; line-height: 1.1; }
+  .stat .v small { font-size: 11px; color: var(--dim); font-weight: 600; }
+  .bar { height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); margin-top: 4px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 3px; }
+  #objective { margin-left: auto; text-align: right; background: var(--panel);
+    border: 1px solid var(--panel-line); border-radius: 8px; padding: 7px 12px; max-width: 300px; }
+  #objective .k { font-size: 9px; letter-spacing: .22em; color: var(--amber); }
+  #objective .v { font-size: 13px; font-weight: 600; }
+  #logpanel { top: 86px; right: 14px; width: 320px; background: var(--panel);
+    border: 1px solid var(--panel-line); border-radius: 10px; padding: 10px 12px; }
+  #logpanel h2 { margin: 0 0 6px; font-size: 10px; letter-spacing: .24em; color: var(--teal); font-weight: 700; }
+  #log { list-style: none; margin: 0; padding: 0; font-size: 12.5px; line-height: 1.45; }
+  #log li { padding: 5px 0; border-top: 1px solid rgba(120,180,255,.12); }
+  #log li:first-child { border-top: 0; }
+  #log .t { color: var(--dim); font-size: 10px; letter-spacing: .08em; }
+  #log .good { color: var(--teal); }
+  #log .warn { color: var(--amber); }
+  #log .bad { color: var(--red); }
+  #hint { left: 14px; bottom: 12px; font-size: 12px; color: var(--dim);
+    background: var(--panel); border: 1px solid var(--panel-line); border-radius: 8px; padding: 8px 12px; line-height: 1.7; }
+  #hint b { color: var(--ink); }
+  #actions { right: 14px; bottom: 12px; display: flex; gap: 8px; pointer-events: auto; }
+  #actions button { font: inherit; font-size: 13px; font-weight: 700; letter-spacing: .06em;
+    color: #06101f; background: var(--teal); border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer; }
+  #actions button.alt { background: var(--amber); }
+  #actions button:disabled { opacity: .45; cursor: default; }
+  #toast { left: 50%; top: 76px; transform: translateX(-50%); background: var(--panel);
+    border: 1px solid var(--amber); color: var(--amber); border-radius: 8px; padding: 8px 16px;
+    font-size: 13px; font-weight: 600; opacity: 0; transition: opacity .3s; }
+  .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at center, rgba(4,8,20,.55), rgba(2,4,10,.88)); }
+  .card { width: 640px; max-width: 92vw; text-align: center; background: rgba(8,14,30,.9);
+    border: 1px solid var(--panel-line); border-radius: 16px; padding: 34px 40px; }
+  .card h1 { margin: 0; font-size: 44px; letter-spacing: .14em; color: #fff; }
+  .card h1 span { color: var(--teal); }
+  .card .sub { letter-spacing: .34em; font-size: 11px; color: var(--amber); margin: 6px 0 18px; }
+  .card p { font-size: 14.5px; line-height: 1.65; color: var(--ink); margin: 10px 0; }
+  .card .keys { font-size: 12.5px; color: var(--dim); line-height: 1.9; }
+  .card .keys b { color: var(--ink); }
+  .card button { margin-top: 18px; font: inherit; font-size: 15px; font-weight: 700; letter-spacing: .1em;
+    color: #06101f; background: var(--teal); border: 0; border-radius: 10px; padding: 13px 34px; cursor: pointer; }
+  .card .stats { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+  .card .stats div { background: rgba(255,255,255,.06); border-radius: 8px; padding: 10px 16px; }
+  .card .stats .k { font-size: 9px; letter-spacing: .2em; color: var(--dim); }
+  .card .stats .v { font-size: 20px; font-weight: 700; }
+  .hidden { display: none !important; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Aurelia Drift: pilot a survey ship across the Veil sector, chart seven worlds and bring back aetherium"></canvas>
+<p id="status" role="status" aria-live="polite"></p>
+
+<div class="hud" id="topbar">
+  <div class="brand">AURELIA DRIFT<small>CHART THE VEIL</small></div>
+  <div class="stat"><div class="k">FUEL</div><div class="v"><span id="fuelV">100</span><small> / 100</small></div><div class="bar"><i id="fuelBar" style="width:100%;background:#6be8d8"></i></div></div>
+  <div class="stat"><div class="k">HULL</div><div class="v"><span id="hullV">100</span><small> / 100</small></div><div class="bar"><i id="hullBar" style="width:100%;background:#7ee787"></i></div></div>
+  <div class="stat"><div class="k">AETHERIUM ⬡</div><div class="v"><span id="aethV">0</span><small> units</small></div></div>
+  <div class="stat"><div class="k">CHARTED</div><div class="v"><span id="chartV">0</span><small> / 7 worlds</small></div></div>
+  <div id="objective"><div class="k">OBJECTIVE</div><div class="v" id="objV">Survey all 7 worlds of the Veil</div></div>
+</div>
+
+<div class="hud" id="logpanel">
+  <h2>▸ SURVEY LOG</h2>
+  <ul id="log"></ul>
+</div>
+
+<div class="hud" id="hint">
+  <b>W A S D / ←↑→↓</b> thrust &nbsp;·&nbsp; <b>Click</b> set course &nbsp;·&nbsp; <b>Space</b> scan pulse<br>
+  <b>E</b> survey / dock &nbsp;·&nbsp; <b>R</b> restart &nbsp;·&nbsp; Dock at Helios Gate to refuel &amp; repair
+</div>
+
+<div class="hud" id="actions">
+  <button id="scanBtn" type="button">◉ SCAN (Space)</button>
+  <button id="surveyBtn" type="button" class="alt" disabled>SURVEY (E)</button>
+</div>
+
+<div class="hud" id="toast"></div>
+
+<div class="overlay" id="titleScreen">
+  <div class="card">
+    <h1>AURELIA <span>DRIFT</span></h1>
+    <div class="sub">CHART THE VEIL · SECTOR 7G</div>
+    <p>You are the survey pilot of the <b>SS Aurelia</b>, first ship through the Veil gate in
+    forty years. Seven worlds wait out there — desert, ice, ocean, fire, jungle, a ringed giant
+    and one derelict that should not be answering hails. Chart them all, bring back the aetherium,
+    and mind the rocks.</p>
+    <p class="keys"><b>WASD / arrows</b> thrust &nbsp;·&nbsp; <b>Click</b> anywhere to set a course<br>
+    <b>Space</b> scan pulse &nbsp;·&nbsp; <b>E</b> survey a world or dock at Helios Gate &nbsp;·&nbsp; <b>R</b> restart</p>
+    <button id="launchBtn" type="button">LAUNCH SURVEY ▸</button>
+    <p class="keys" style="margin-top:14px">Fuel burns as you thrust · asteroids hurt · docking at Helios Gate refuels and repairs</p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endScreen">
+  <div class="card">
+    <h1 id="endTitle">CHART COMPLETE</h1>
+    <div class="sub" id="endSub">THE VEIL IS MAPPED</div>
+    <p id="endText"></p>
+    <div class="stats">
+      <div><div class="k">WORLDS CHARTED</div><div class="v" id="endCharted">0 / 7</div></div>
+      <div><div class="k">AETHERIUM ⬡</div><div class="v" id="endAeth">0</div></div>
+      <div><div class="k">TIME</div><div class="v" id="endTime">0:00</div></div>
+      <div><div class="k">HULL LEFT</div><div class="v" id="endHull">0%</div></div>
+    </div>
+    <button id="againBtn" type="button">FLY AGAIN (R)</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
